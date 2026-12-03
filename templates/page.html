@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Claude Wrapped</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* One narrow column of colour slabs, one stat each, read top to bottom like a wrapped story. */
+:root { --ground:#121427; --panel:#1B1E38; --ink:#121427; --paper:#F4EFE6; --muted:#A7A9C4; --coral:#FF7B5C; --butter:#FFD46B; --mint:#7EE2C3; --lilac:#B8A5FF; --grid:rgba(244,239,230,.12);
+  --display:"Bricolage Grotesque","Arial Black",system-ui,sans-serif; --body:"Instrument Sans","Segoe UI",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace; color-scheme:dark; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--ground); color:var(--paper); font-family:var(--body); font-size:16px; line-height:1.5; }
+.wrap { max-width:780px; margin:0 auto; padding-block:28px 60px; padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px)); display:flex; flex-direction:column; gap:18px; }
+.slab { border-radius:28px; padding:clamp(22px,5vw,44px); display:flex; flex-direction:column; gap:14px; min-width:0; }
+.dark{background:var(--panel)} .coral{background:var(--coral);color:var(--ink)} .butter{background:var(--butter);color:var(--ink)} .mint{background:var(--mint);color:var(--ink)} .lilac{background:var(--lilac);color:var(--ink)}
+.eyebrow { font-family:var(--mono); font-size:12px; letter-spacing:.12em; text-transform:uppercase; opacity:.75; }
+h1, h2 { font-family:var(--display); margin:0; text-wrap:balance; letter-spacing:-.02em; }
+h1 { font-size:clamp(44px,11vw,92px); line-height:.92; font-weight:800; }
+h2 { font-size:clamp(26px,5.4vw,40px); line-height:1.05; font-weight:700; }
+.big { font-family:var(--display); font-weight:800; font-size:clamp(56px,15vw,132px); line-height:.86; letter-spacing:-.04em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+p { margin:0; max-width:60ch; } .sub { font-size:17px; } .muted { color:var(--muted); }
+.kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-top:10px; }
+.kpi { border-top:2px solid currentColor; padding-top:10px; }
+.kpi b { display:block; font-family:var(--display); font-size:clamp(24px,5vw,38px); line-height:1; font-variant-numeric:tabular-nums; }
+.kpi span { font-size:13px; opacity:.8; }
+@media (max-width:560px) { .kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.scroll { overflow-x:auto; min-width:0; }
+svg text { font-family:var(--mono); }
+.bars { display:flex; flex-direction:column; gap:9px; }
+.bar { display:grid; grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 4em; gap:10px; align-items:center; font-size:14px; }
+.bar .name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.bar .track { height:14px; border-radius:7px; background:rgba(18,20,39,.14); overflow:hidden; }
+.dark .bar .track { background:var(--grid); }
+.bar .fill { display:block; height:100%; border-radius:7px; background:var(--ink); }
+.dark .bar .fill { background:var(--mint); }
+.bar .n { text-align:right; font-family:var(--mono); font-variant-numeric:tabular-nums; }
+.two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+@media (max-width:640px) { .two { grid-template-columns:minmax(0,1fr); } }
+.legend { display:flex; gap:6px; align-items:center; font-size:12px; font-family:var(--mono); color:var(--muted); }
+.legend i { width:12px; height:12px; border-radius:3px; display:inline-block; }
+.foot { color:var(--muted); font-size:13px; padding:8px 4px; display:flex; flex-direction:column; gap:6px; }
+@media (prefers-reduced-motion:no-preference) { .slab { animation:rise .5s ease both; } @keyframes rise { from { transform:translateY(8px); } to { transform:none; } } }
+</style></head>
+<body><div class="wrap">
+  <section class="slab dark">
+    <div class="eyebrow" id="range"></div>
+    <h1>Your year,<br>wrapped.</h1>
+    <p class="sub muted">Counted from the Claude Code history saved on this computer. Nothing was uploaded.</p>
+    <div class="kpis">
+      <div class="kpi"><b id="k-min"></b><span>minutes with Claude</span></div>
+      <div class="kpi"><b id="k-prompts"></b><span>prompts you sent</span></div>
+      <div class="kpi"><b id="k-sessions"></b><span>sessions</span></div>
+      <div class="kpi"><b id="k-days"></b><span>days you showed up</span></div>
+    </div>
+  </section>
+
+  <section class="slab coral">
+    <div class="eyebrow">Time together</div>
+    <div class="big" id="minutes"></div>
+    <p class="sub" id="minutes-p"></p>
+  </section>
+
+  <section class="slab butter">
+    <div class="eyebrow">Your month</div>
+    <h2 id="month-h"></h2>
+    <p class="sub" id="month-p"></p>
+    <div class="scroll"><svg id="months" viewBox="0 0 640 170" width="100%" role="img" aria-label="Prompts per month"></svg></div>
+  </section>
+
+  <section class="slab dark">
+    <div class="eyebrow">Every day you used Claude</div>
+    <h2 id="streak-h"></h2>
+    <p class="muted" id="streak-p"></p>
+    <div class="scroll"><svg id="cal" role="img" aria-label="Calendar of prompts per day"></svg></div>
+    <div class="legend">less <i style="background:#262a4a"></i><i style="background:#3d5a6e"></i><i style="background:#56998a"></i><i style="background:#7EE2C3"></i><i style="background:#FFD46B"></i> more</div>
+  </section>
+
+  <section class="slab lilac">
+    <div class="eyebrow">When you work</div>
+    <h2 id="clock-h"></h2>
+    <p class="sub" id="clock-p"></p>
+    <div class="scroll"><svg id="hours" viewBox="0 0 640 190" width="100%" role="img" aria-label="Prompts by hour of day"></svg></div>
+    <p id="week-p"></p>
+  </section>
+
+  <section class="slab mint">
+    <div class="eyebrow">Where you spent it</div>
+    <h2 id="proj-h"></h2>
+    <p class="sub" id="proj-p"></p>
+    <div class="bars" id="projects"></div>
+  </section>
+
+  <div class="two">
+    <section class="slab dark"><div class="eyebrow">Who answered</div><h2 id="model-h"></h2><div class="bars" id="models"></div></section>
+    <section class="slab dark"><div class="eyebrow">What Claude did</div><h2 id="tools-h"></h2><div class="bars" id="tools"></div></section>
+  </div>
+
+  <section class="slab coral">
+    <div class="eyebrow">By the tokens</div>
+    <div class="big" id="tokens"></div>
+    <p class="sub" id="tokens-p"></p>
+  </section>
+
+  <div class="foot">
+    <span id="foot-1"></span>
+    <span>Claude Code deletes old history after a while by default, so earlier months may be missing.</span>
+  </div>
+</div>
+<script>
+const D = __DATA__;
+const MONTHS = {Jan:"January",Feb:"February",Mar:"March",Apr:"April",May:"May",Jun:"June",Jul:"July",Aug:"August",Sep:"September",Oct:"October",Nov:"November",Dec:"December"};
+const fmt = n => Number(n).toLocaleString("en-US");
+const short = n => n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : String(n);
+const day = (s, o) => new Date(s + "T00:00").toLocaleDateString("en-US", o || { month: "long", day: "numeric" });
+const hr = h => h === 0 ? "midnight" : h === 12 ? "noon" : h < 12 ? h + "am" : (h - 12) + "pm";
+const hrs = h => h === 0 ? "12am" : h === 12 ? "12pm" : h < 12 ? h + "am" : (h - 12) + "pm";
+const plural = (n, w) => `${fmt(n)} ${w}${n === 1 ? "" : "s"}`;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const NS = "http://www.w3.org/2000/svg";
+const el = (t, a, p, x) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (x != null) e.textContent = x; p.appendChild(e); return e; };
+
+document.title = `Claude Wrapped ${D.year}`;
+$("range").textContent = `Claude Code · ${day(D.first_day, { month: "short", day: "numeric" })} – ${day(D.last_day, { month: "short", day: "numeric", year: "numeric" })}`;
+$("k-min").textContent = fmt(D.minutes); $("k-prompts").textContent = fmt(D.prompts); $("k-sessions").textContent = fmt(D.sessions); $("k-days").textContent = fmt(D.active_days);
+
+$("minutes").textContent = fmt(D.minutes);
+$("minutes-p").innerHTML = `minutes with Claude${D.minutes >= 90 ? `, about <b>${plural(D.hours_spent, "hour")}</b>` : ""}. That's ${plural(D.minutes_per_active_day, "minute")} on an average day you used it, and your longest day was <b>${day(D.top_minutes_day[0])}</b> at ${plural(D.top_minutes_day[1], "minute")}.`;
+
+const tm = D.top_month;
+$("month-h").textContent = `${MONTHS[tm[0]]} was the big one.`;
+$("month-p").innerHTML = `<b>${plural(tm[1], "prompt")}</b> in ${MONTHS[tm[0]]}` + (D.top_month_beats_rest && D.months.length > 1 ? ", more than every other month combined." : ".") + ` Your busiest single day was <b>${day(D.busiest_day[0], { weekday: "long", month: "long", day: "numeric" })}</b>, with ${plural(D.busiest_day[1], "prompt")}.`;
+(() => { const s = $("months"), W = 640, top = 18, base = 140, max = Math.max(...D.months.map(m => m[1]), 1), bw = W / Math.max(D.months.length, 1);
+  D.months.forEach(([m, v], i) => { const h = v / max * (base - top), x = i * bw + bw * .18, w = bw * .64;
+    el("rect", { x, y: base - h, width: w, height: Math.max(h, 2), rx: 8, fill: m === tm[0] ? "#121427" : "rgba(18,20,39,.35)" }, s);
+    el("text", { x: x + w / 2, y: base - h - 6, "text-anchor": "middle", "font-size": 13, fill: "#121427" }, s, fmt(v));
+    el("text", { x: x + w / 2, y: base + 20, "text-anchor": "middle", "font-size": 13, fill: "#121427" }, s, m); }); })();
+
+$("streak-h").textContent = D.streak > 1 ? `${D.streak} days in a row.` : "One day at a time.";
+$("streak-p").innerHTML = D.streak > 1 ? `Your longest streak ran from <b style="color:var(--paper)">${day(D.streak_start)} to ${day(D.streak_end)}</b> without missing a day. Brighter squares mean more prompts.` : "Brighter squares mean more prompts that day.";
+(() => { const s = $("cal"), cell = 13, gap = 3, left = 30, top = 22, end = new Date(D.last_day + "T00:00");
+  let start = new Date(D.first_day + "T00:00"); start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  const weeks = Math.ceil((Math.round((end - start) / 864e5) + 1) / 7), W = left + weeks * (cell + gap), H = top + 7 * (cell + gap);
+  s.setAttribute("viewBox", `0 0 ${W} ${H}`); s.setAttribute("width", W); s.style.maxWidth = "100%"; s.style.height = "auto";
+  const col = v => !v ? "#262a4a" : v < 5 ? "#3d5a6e" : v < 15 ? "#56998a" : v < 35 ? "#7EE2C3" : "#FFD46B";
+  ["Mon", "", "Wed", "", "Fri", "", ""].forEach((d, i) => d && el("text", { x: 0, y: top + i * (cell + gap) + 10, "font-size": 9, fill: "#A7A9C4" }, s, d));
+  let lm = -1;
+  for (let d = new Date(start), i = 0; d <= end; d.setDate(d.getDate() + 1), i++) {
+    const wk = Math.floor(i / 7), dow = i % 7, x = left + wk * (cell + gap), y = top + dow * (cell + gap);
+    const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, v = D.day_counts[k] || 0;
+    if (dow === 0 && d.getMonth() !== lm && ((i === 0 && d.getDate() <= 21) || d.getDate() <= 7)) { lm = d.getMonth(); el("text", { x, y: 12, "font-size": 10, fill: "#A7A9C4" }, s, d.toLocaleString("en-US", { month: "short" })); }
+    const inS = k >= D.streak_start && k <= D.streak_end && D.streak > 1;
+    const r = el("rect", { x, y, width: cell, height: cell, rx: 3, fill: col(v), stroke: inS ? "#F4EFE6" : "none", "stroke-opacity": .5 }, s);
+    el("title", {}, r, `${d.toDateString()}: ${plural(v, "prompt")}`);
+  } })();
+
+const peaks = D.hours.map((v, h) => [v, h]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 2).map(x => x[1]).sort((a, b) => a - b);
+const quiet = D.hours.indexOf(Math.min(...D.hours));
+$("clock-h").textContent = D.night_share >= 25 ? "A certified night owl." : D.night_share >= 10 ? "Days, plus the odd late night." : "Strictly business hours.";
+$("clock-p").innerHTML = `Your peak ${peaks.length > 1 ? "hours are" : "hour is"} <b>${peaks.map(hr).join("</b> and <b>")}</b>. About <b>${D.night_share}%</b> of your prompts went out between 10pm and 3am. The quietest hour is ${hr(quiet)}.`;
+(() => { const s = $("hours"), base = 155, top = 20, max = Math.max(...D.hours, 1), bw = 640 / 24;
+  D.hours.forEach((v, h) => { const bh = v / max * (base - top), x = h * bw + 3, w = bw - 6, pk = peaks.includes(h);
+    el("rect", { x, y: base - bh, width: w, height: Math.max(bh, 2), rx: 4, fill: pk ? "#121427" : "rgba(18,20,39,.35)" }, s);
+    if (pk) el("text", { x: x + w / 2, y: base - bh - 6, "text-anchor": "middle", "font-size": 12, fill: "#121427" }, s, v);
+    if (h % 3 === 0) el("text", { x: h === 0 ? x : x + w / 2, y: base + 20, "text-anchor": h === 0 ? "start" : "middle", "font-size": 12, fill: "#121427" }, s, hrs(h)); }); })();
+const wd = D.weekdays;
+$("week-p").innerHTML = wd.length > 1 ? `<b>${wd[0][0]}</b> is your day: ${plural(wd[0][1], "prompt")}, against ${fmt(wd[wd.length - 1][1])} on your quietest day, ${wd[wd.length - 1][0]}.` : "";
+
+const bars = (id, rows) => { const box = $(id), max = Math.max(...rows.map(r => r[1]), 1);
+  rows.forEach(([name, v]) => { const row = document.createElement("div"); row.className = "bar";
+    row.innerHTML = `<span class="name" title="${esc(name)}">${esc(name)}</span><span class="track"><span class="fill" style="width:${(v / max * 100).toFixed(1)}%"></span></span><span class="n">${fmt(v)}</span>`; box.appendChild(row); }); };
+const P = D.projects;
+if (P.length) {
+  $("proj-h").textContent = D.projects_hidden ? "Your top projects." : `“${P[0][0]}” was your #1 project.`;
+  $("proj-p").innerHTML = `<b>${plural(P[0][1], "prompt")} over ${plural(P[0][2], "session")}</b>. Your biggest single session${D.projects_hidden ? "" : ` was in <b>${esc(D.biggest_session.proj)}</b>: it`} started ${day(D.biggest_session.date)} and ran to ${plural(D.biggest_session.prompts, "prompt")}.`;
+  bars("projects", P.map(p => [p[0], p[1]]));
+}
+const M = D.models;
+$("model-h").textContent = M.length ? `${M[0][0]} wrote ${M[0][2]}% of the replies.` : "Who answered";
+bars("models", M.map(m => [m[0], m[1]]));
+$("tools-h").textContent = `${fmt(D.tool_calls)} tool calls.`;
+bars("tools", D.tools);
+$("tokens").textContent = short(D.output_tokens);
+$("tokens-p").innerHTML = `tokens Claude wrote back to you. It also re-read <b>${short(D.cache_read_tokens)}</b> tokens of saved context (the prompt cache) to keep long sessions going` + (D.helper_agents ? `, and spun up <b>${fmt(D.helper_agents)}</b> helper agents along the way.` : ".");
+$("foot-1").textContent = `Minutes are an estimate: time between your messages and Claude's replies, with any gap over ${D.idle_cap_minutes} minutes counted as a break. Parallel sessions are counted once. Times are in this computer's time zone.`;
+</script>
+</body></html>
